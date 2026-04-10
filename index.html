@@ -1,0 +1,201 @@
+<script>
+
+let medicines=[];
+let patientImage="";
+let doctorNumber="9876543210";
+
+// 🔊 VOICE
+let hindiVoice;
+
+function loadVoices(){
+ let voices = speechSynthesis.getVoices();
+ hindiVoice = voices.find(v=>v.lang.includes("hi")) || voices[0];
+}
+speechSynthesis.onvoiceschanged = loadVoices;
+
+function speak(text){
+ let msg = new SpeechSynthesisUtterance(text);
+ msg.voice = hindiVoice;
+ msg.lang="hi-IN";
+ speechSynthesis.speak(msg);
+}
+
+// 📸 PHOTO
+function previewPhoto(){
+ let file=document.getElementById("photo").files[0];
+ let reader=new FileReader();
+
+ reader.onload=function(e){
+  patientImage=e.target.result;
+  document.getElementById("preview").src=patientImage;
+  document.getElementById("preview").style.display="block";
+ }
+
+ if(file) reader.readAsDataURL(file);
+}
+
+// 💊 MEDICINE (IMPROVED)
+function addMed(name){
+
+ let dose=prompt("दिन में कितनी बार? (जैसे 2)");
+ let time=prompt("दिन या रात (day/night)");
+ let food=prompt("खाने से पहले या बाद में?");
+
+ let t = (time && time.toLowerCase()=="day") ? "दिन में" : "रात में";
+
+ let line = t+" "+dose+" बार, "+food;
+
+ medicines.push({name,line});
+
+ document.getElementById("cart").innerText=
+ medicines.map(m=>"• "+m.name+" → "+m.line).join("\n");
+}
+
+// 👨‍⚕️ SHOW DOCTOR
+function showDoctor(){
+ document.getElementById("doctorBox").style.display="block";
+}
+
+// 📞 CALL DOCTOR
+function callDocVerify(){
+ window.location.href="tel:"+doctorNumber;
+ speak("डॉक्टर से संपर्क किया जा रहा है, कृपया ओटीपी प्राप्त करें");
+}
+
+// ✅ VERIFY
+function verifyDoctor(){
+
+ let name=document.getElementById("docName").value.toLowerCase();
+ let otp=document.getElementById("otp").value;
+
+ if(name!=="dr. raj sharma"){
+  alert("डॉक्टर का नाम गलत है");
+  return;
+ }
+
+ if(otp==="123456"){
+  alert("Doctor verified successfully");
+  document.getElementById("payBox").style.display="block";
+ } else {
+  alert("गलत OTP");
+ }
+}
+
+// 📄 PDF (ADVANCED)
+function downloadPDF(){
+
+ const { jsPDF } = window.jspdf;
+ const doc = new jsPDF();
+
+ let y=20;
+
+ // HEADER
+ doc.setFontSize(18);
+ doc.text("SMART HEALTH PRESCRIPTION",30,10);
+
+ doc.setFontSize(10);
+ doc.text("Date: "+new Date().toLocaleString(),140,10);
+
+ // PATIENT BOX
+ doc.rect(10,y,190,40);
+
+ doc.setFontSize(12);
+ doc.text("Name: "+val("name"),15,y+10);
+ doc.text("Age: "+val("age"),140,y+10);
+ doc.text("Address: "+val("address"),15,y+20);
+
+ // PHOTO BORDER
+ if(patientImage){
+  doc.rect(150,y+5,40,30);
+  doc.addImage(patientImage,'JPEG',150,y+5,40,30);
+ }
+
+ y+=50;
+
+ // HEALTH
+ doc.text("BP: "+val("bp"),15,y);
+ doc.text("Temp: "+val("temp"),80,y);
+ doc.text("Pulse: "+val("pulse"),140,y);
+
+ y+=10;
+
+ doc.setFontSize(14);
+ doc.text("Rx",15,y);
+
+ y+=10;
+
+ let total=0;
+
+ medicines.forEach((m,i)=>{
+  let price=10; // per medicine
+  total+=price;
+
+  doc.setFontSize(11);
+  doc.text((i+1)+". "+m.name+" - "+m.line+" (₹"+price+")",15,y);
+  y+=8;
+ });
+
+ y+=5;
+
+ doc.setFontSize(12);
+ doc.text("Total Bill: ₹"+total,15,y);
+
+ y+=15;
+
+ doc.text("Doctor: Dr. Raj Sharma",15,y);
+ doc.text("Sign: ____________",130,y);
+
+ y+=20;
+
+ doc.setDrawColor(255,0,0);
+ doc.circle(100,y,20);
+ doc.setTextColor(255,0,0);
+ doc.text("GOVT APPROVED",70,y);
+
+ doc.save("Prescription.pdf");
+}
+
+// 🚨 CALL DOCTOR
+function callDoctor(){
+ window.location.href="tel:"+doctorNumber;
+ speak("डॉक्टर को कॉल किया जा रहा है");
+}
+
+// 🚑 AMBULANCE
+function callAmbulance(){
+ window.location.href="tel:108";
+ speak("एम्बुलेंस को कॉल किया जा रहा है");
+}
+
+// 📍 LIVE LOCATION (UPGRADED)
+function sendLocation(){
+
+ if(!navigator.geolocation){
+  alert("लोकेशन सपोर्ट नहीं है");
+  return;
+ }
+
+ document.getElementById("status").innerText="लोकेशन भेजी जा रही है...";
+
+ navigator.geolocation.getCurrentPosition(function(pos){
+
+  let link="https://www.google.com/maps?q="+pos.coords.latitude+","+pos.coords.longitude;
+
+  // WhatsApp
+  window.open("https://wa.me/?text="+encodeURIComponent("🚨 Emergency Location:\n"+link));
+
+  // SMS to doctor
+  window.location.href="sms:"+doctorNumber+"?body="+encodeURIComponent("Emergency Location: "+link);
+
+  document.getElementById("status").innerText="लोकेशन डॉक्टर को भेज दी गई";
+
+  speak("कृपया निश्चिंत रहें, डॉक्टर को आपकी लोकेशन मिल गई है");
+
+ });
+}
+
+function val(id){
+ return document.getElementById(id).value;
+}
+
+</script>
